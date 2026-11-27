@@ -295,6 +295,14 @@ namespace UELib
             int size = length < 0
                 ? -length
                 : length;
+            // A misread length would otherwise pre-allocate gigabytes; fail like any other overrun instead.
+            long byteSize = length < 0 ? -(long)length * 2 : length;
+            if (BaseStream.CanSeek && byteSize > BaseStream.Length - BaseStream.Position)
+            {
+                throw new EndOfStreamException(
+                    $"String length {length} exceeds the {BaseStream.Length - BaseStream.Position} remaining bytes at position {BaseStream.Position}");
+            }
+
             if (length > 0) // ANSI
             {
                 byte[] chars = new byte[size];
@@ -1218,10 +1226,31 @@ namespace UELib
             return stream.ReadIndex();
         }
 
+        /// <summary>
+        ///     Throws if <paramref name="count"/> elements cannot fit in the remaining bytes (each element takes at least one byte).
+        ///     A misread count would otherwise pre-allocate gigabytes before the read fails.
+        /// </summary>
+        private static int CheckCount(IUnrealStream stream, int count)
+        {
+            long remaining = stream.Length - stream.Position;
+            if (count < 0 || count > remaining)
+            {
+                throw new EndOfStreamException(
+                    $"Element count {count} exceeds the {remaining} remaining bytes at position {stream.Position}");
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        ///     <see cref="ReadLength"/> for in-stream arrays and maps, validated with <see cref="CheckCount"/>.
+        /// </summary>
+        private static int ReadCount(this IUnrealStream stream) => CheckCount(stream, stream.ReadLength());
+
         public static void ReadArray<T>(this IUnrealStream stream, out UArray<T> array)
             where T : IUnrealDeserializableClass, new()
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<T>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1234,7 +1263,7 @@ namespace UELib
         public static void ReadArray<T>(this IUnrealStream stream, out UArray<T> array, int count)
             where T : IUnrealDeserializableClass, new()
         {
-            array = new UArray<T>(count);
+            array = new UArray<T>(CheckCount(stream, count));
             for (int i = 0; i < count; ++i)
             {
                 var element = new T();
@@ -1281,7 +1310,7 @@ namespace UELib
             where T : unmanaged, IUnrealAtomicStruct
         {
             int structSize = sizeof(T);
-            array = new UArray<T>(count);
+            array = new UArray<T>(CheckCount(stream, count));
             byte[] data = new byte[structSize * count];
             stream.UR.Read(data, 0, structSize * count);
 
@@ -1297,7 +1326,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<byte> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<byte>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1308,7 +1337,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<int> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<int>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1319,7 +1348,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<uint> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<uint>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1330,7 +1359,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<ushort> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<ushort>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1341,7 +1370,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<short> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<short>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1352,7 +1381,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<float> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<float>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1363,7 +1392,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<string> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<string>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1374,7 +1403,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<UName> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<UName>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1385,7 +1414,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<UObject> array)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             array = new UArray<UObject>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1396,7 +1425,7 @@ namespace UELib
 
         public static void ReadArray(this IUnrealStream stream, out UArray<UObject> array, int count)
         {
-            array = new UArray<UObject>(count);
+            array = new UArray<UObject>(CheckCount(stream, count));
             for (int i = 0; i < count; ++i)
             {
                 var element = stream.ReadObject<UObject>();
@@ -1406,7 +1435,7 @@ namespace UELib
 
         public static void ReadMap(this IUnrealStream stream, out UMap<ushort, ushort> map)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             map = new UMap<ushort, ushort>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1420,7 +1449,7 @@ namespace UELib
             where TKey : UName
             where TValue : UObject
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             map = new UMap<TKey, TValue>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1432,7 +1461,7 @@ namespace UELib
 
         public static void ReadMap(this IUnrealStream stream, out UMap<string, UArray<string>> map)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             map = new UMap<string, UArray<string>>(c);
             for (int i = 0; i < c; ++i)
             {
@@ -1444,7 +1473,7 @@ namespace UELib
 
         public static void ReadMap(this IUnrealStream stream, out UMap<UObject, UName> map)
         {
-            int c = stream.ReadLength();
+            int c = stream.ReadCount();
             map = new UMap<UObject, UName>(c);
             for (int i = 0; i < c; ++i)
             {

@@ -303,6 +303,12 @@ namespace UELib.Core
                 return false;
             }
 
+            // A negative size would seek backwards onto this tag again and loop until memory runs out.
+            if (Size < 0)
+            {
+                throw new DeserializationException($"Negative size {Size} for property tag '{Name}' at position {_TagPosition}");
+            }
+
             // Skip past the actual property value.
             _PropertyValuePosition = _Buffer.Position;
             _Buffer.Position = _PropertyValuePosition + Size;
@@ -467,9 +473,10 @@ namespace UELib.Core
                             break;
 
                         case PropertyType.StrProperty:
-                            Size = _Buffer.ReadInt32() + sizeof(int); // Size of the characters and the length variable.
+                            int length = _Buffer.ReadInt32();
+                            // Size of the characters (a negative length means UTF-16) and the length variable.
+                            Size = (length < 0 ? -length * 2 : length) + sizeof(int);
                             Record(nameof(Size), Size);
-                            Debug.Assert(Size >= 0);
                             // dirty hack, so we won't have to deal with changes to ReadString() below.
                             _Buffer.Position -= 4;
                             break;
