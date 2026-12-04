@@ -499,7 +499,6 @@ namespace UELib.Core
                 }
             }
 
-            // Batman2 components carry this int32 (always 0) just like every other object, so it must not be skipped for them.
             DeserializeNetIndex(_Buffer);
 #if THIEF_DS || DEUSEX_IW
             // FIXME: Not present in all objects, even some classes?
