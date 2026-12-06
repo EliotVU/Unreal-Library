@@ -880,8 +880,16 @@ namespace UELib.Core
                         {
                             // Some structs are serialized using tags.
                             // Let's find out if this is one of them.
-                            Enum.TryParse(_TypeData.StructName,
+                            // No StructName if within an array.
+                            Enum.TryParse(_TypeData.StructName ?? propertySource?.Name,
                                 out UStructProperty.PropertyValueSerializer.BinaryStructType binaryStructType);
+#if SPLINTERCELLX
+                            // Not the legacy 'Region' (PointRegion), but the 'Region' struct of UWindow.
+                            if (_Buffer.Package.Build == BuildGeneration.SCX && _TypeData.StructName == "Region")
+                            {
+                                binaryStructType = UStructProperty.PropertyValueSerializer.BinaryStructType.None;
+                            }
+#endif
                             if (UStructProperty.PropertyValueSerializer.IsStructImmutable(
                                     _Buffer,
                                     propertySource,
