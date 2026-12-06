@@ -100,6 +100,13 @@ namespace UELib.Core
                     return true;
                 }
 #endif
+#if SPLINTERCELLX
+                // Added with SC1, despite package version 100.
+                if (stream.Package.Build == BuildGeneration.SCX)
+                {
+                    return true;
+                }
+#endif
                 return stream.Version >= (uint)PackageObjectLegacyVersion.SerializeStructTags;
             }
 
