@@ -196,6 +196,12 @@ public class UnrealPackageSerializationTests
         sourcePackage.Summary.ImportExportGuidsOffset = 0;
         sourcePackage.Summary.ThumbnailTableOffset = 0;
 
+        sourcePackage.ImportGuids.Add(new UnrealPackage.PackageLevelGuid
+        {
+            LevelName = "TestLevel",
+            ObjectGuids = [(UGuid)Guid.NewGuid()]
+        });
+
         // Copy the entire package to the temp stream (minus objects)
         tempStream.Position = 0;
         sourcePackage.Serialize(tempStream);
@@ -209,6 +215,11 @@ public class UnrealPackageSerializationTests
         tempStream.Position = 0;
         tempPackage.Deserialize(tempStream);
         Assert.AreEqual(endPosition, tempStream.Position);
+
+        if (version >= PackageObjectLegacyVersion.AddedImportExportGuidsTable)
+        {
+            Assert.AreEqual("TestLevel", tempPackage.ImportGuids.Single().LevelName);
+        }
     }
 
     [TestMethod]
