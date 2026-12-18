@@ -90,12 +90,9 @@ namespace UELib.Core
                 output += ignoredFunctions[i].Name +
                           (
                               ignoredFunctions[i] != ignoredFunctions.Last()
-                                  ? ", " +
-                                    (
-                                        i % ignoresPerRow == 0 && i >= ignoresPerRow
-                                            ? "\r\n\t" + UDecompilingState.Tabs
-                                            : string.Empty
-                                    )
+                                  ? i % ignoresPerRow == 0 && i >= ignoresPerRow
+                                      ? ",\r\n\t" + UDecompilingState.Tabs
+                                      : ", "
                                   : ";\r\n"
                           );
             }
