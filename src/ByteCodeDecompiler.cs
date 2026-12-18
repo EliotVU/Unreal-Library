@@ -664,7 +664,7 @@ namespace UELib.Core
                                         output.Append($"//{tokenOutput}");
                                         _MustCommentStatement = false;
                                     }
-                                    else
+                                    else if (tokenOutput != string.Empty)
                                     {
                                         output.Append(UDecompilingState.Tabs);
                                         output.Append(tokenOutput);
