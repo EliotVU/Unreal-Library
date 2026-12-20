@@ -137,7 +137,7 @@ namespace UELib.Core
                 {
                     int nameIndex = stream.ReadInt32();
                     Decompiler.AlignSize(sizeof(int));
-                    var name = new UName(stream.Package.Names[nameIndex], 0);
+                    var name = new UName(stream.Package.Names[nameIndex]);
                     return name;
                 }
 
