@@ -27,7 +27,11 @@ namespace UELib.Core
             // FIXME: Won't be detected, an UnknownObject might be a UComponent.
             if (this is UComponent uComponent)
             {
-                output += $"{UDecompilingState.Tabs}// TemplateOwnerClass: {PropertyDisplay.FormatLiteral(uComponent.TemplateOwnerClass)}\r\n";
+                if (uComponent.TemplateOwnerClass != null)
+                {
+                    output += $"{UDecompilingState.Tabs}// TemplateOwnerClass: {PropertyDisplay.FormatLiteral(uComponent.TemplateOwnerClass)}\r\n";
+                }
+
                 output += $"{UDecompilingState.Tabs}// TemplateOwnerName: {PropertyDisplay.FormatLiteral(uComponent.TemplateName)}\r\n";
             }
 
