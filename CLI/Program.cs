@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Linq;
 
 namespace UELib.CLI
@@ -10,7 +11,7 @@ namespace UELib.CLI
         /// 
         /// The CLI parses the commandline as following:
         /// <code>["path to file"] ["command"]</code>
-        /// For example: <code>"Core.u" "obj decompile Object"</code>
+        /// For example: <code>"Core.u" "obj decompile Object"</code> or <code>"Core.u" obj index 1</code>
         /// Command format: <code>[command] [action] [object path]</code>
         /// Supported commands:
         /// </summary>
@@ -29,14 +30,14 @@ namespace UELib.CLI
             string[] cmdArgs;
             if (args.Length > 1)
             {
-                cmdArgs = args[1].Split(' ');
+                cmdArgs = args.Length == 2 ? SplitCommand(args[1]) : args[1..];
             }
             else
             {
                 string input = Console.ReadLine();
                 if (input == null) return;
 
-                cmdArgs = input.Split(' ');
+                cmdArgs = SplitCommand(input);
             }
 
             performCommand:
@@ -50,8 +51,15 @@ namespace UELib.CLI
                     {
                         case "index":
                         {
-                            string parm = cmdArgs.Length > 2 ? cmdArgs[2] : null;
-                            int index = int.Parse(parm);
+                            // Positive indices address exports and negative indices address imports.
+                            if (cmdArgs.Length < 3 ||
+                                !int.TryParse(cmdArgs[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) ||
+                                index < -pkg.Imports.Count || index > pkg.Exports.Count)
+                            {
+                                Console.Error.WriteLine("Invalid index");
+                                break;
+                            }
+
                             var obj = pkg.GetIndexObject(index);
                             if (obj == null)
                             {
@@ -150,9 +158,12 @@ namespace UELib.CLI
             string nextInput = Console.ReadLine();
             if (nextInput != null)
             {
-                cmdArgs = nextInput.Split(' ');
+                cmdArgs = SplitCommand(nextInput);
                 goto performCommand;
             }
         }
+
+        private static string[] SplitCommand(string command) =>
+            command.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
     }
 }
