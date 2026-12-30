@@ -86,6 +86,45 @@ namespace Eliot.UELib.Test
             Assert.AreEqual(text, readString);
         }
 
+        [DataTestMethod]
+        [DataRow(0, "Name")]
+        [DataRow(1, "Name_0")]
+        [DataRow(2, "Name_1")]
+        public void SerializeName(int storedNumber, string text)
+        {
+            using var stream = UnrealPackageUtilities.CreateTempPackageStream();
+            using var linker = new UnrealPackage(stream);
+            linker.Build = new UnrealPackage.GameBuild(linker);
+            linker.Summary = new UnrealPackage.PackageFileSummary
+            {
+                Version = (uint)PackageObjectLegacyVersion.NumberAddedToName
+            };
+            linker.Names.Add(new UNameTableItem { Name = "Name" });
+
+            using var writer = new UnrealWriter(stream, stream);
+            // Skip past the signature
+            writer.Seek(sizeof(int), SeekOrigin.Begin);
+            writer.WriteIndex(0);
+            writer.Write(storedNumber);
+
+            using var reader = new UnrealReader(stream, stream);
+            stream.Seek(sizeof(int), SeekOrigin.Begin);
+            var name = reader.ReadName();
+            Assert.AreEqual(text, name.ToString());
+
+            writer.Seek(sizeof(int), SeekOrigin.Begin);
+            writer.WriteName(new UName(0, name.Number));
+            stream.Seek(sizeof(int) * 2, SeekOrigin.Begin);
+            Assert.AreEqual(storedNumber, reader.ReadInt32());
+        }
+
+        [TestMethod]
+        public void NameWithoutNumber()
+        {
+            Assert.AreEqual("Name", new UName("Name").ToString());
+            Assert.AreEqual("Name", new UName(new UNameTableItem { Name = "Name" }).ToString());
+        }
+
         [TestMethod]
         public void SerializeStruct()
         {
