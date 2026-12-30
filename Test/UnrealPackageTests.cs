@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using UELib;
@@ -11,6 +12,25 @@ namespace Eliot.UELib.Test
     public class UnrealPackageTests
     {
         public class MyUModel : UModel;
+
+        [TestMethod]
+        public void TestClassTypeLookupIgnoresCurrentCulture()
+        {
+            using var stream = UnrealPackageUtilities.CreateTempPackageStream();
+            using var linker = new UnrealPackage(stream);
+            var previousCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+                linker.AddClassType("Inventory", typeof(MyUModel));
+                Assert.IsTrue(linker.HasClassType("inventory"));
+                Assert.AreEqual(typeof(MyUModel), linker.GetClassType("inventory"));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previousCulture;
+            }
+        }
 
         [TestMethod]
         public void TestClassTypeOverride()

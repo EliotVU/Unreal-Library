@@ -2792,7 +2792,7 @@ namespace UELib
         /// <summary>
         /// Class types that should get added to the ObjectsList.
         /// </summary>
-        private readonly Dictionary<string, Type> _ClassTypes = new();
+        private readonly Dictionary<string, Type> _ClassTypes = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// List of UObjects that were constructed by function ConstructObjects, later deserialized and linked.
@@ -3815,18 +3815,18 @@ namespace UELib
 
         public void AddClassType(string className, Type classObject)
         {
-            _ClassTypes[className.ToLower()] = classObject;
+            _ClassTypes[className] = classObject;
         }
 
         public Type GetClassType(string className)
         {
-            _ClassTypes.TryGetValue(className.ToLower(), out var classType);
+            _ClassTypes.TryGetValue(className, out var classType);
             return classType ?? typeof(UnknownObject);
         }
 
         public bool HasClassType(string className)
         {
-            return _ClassTypes.ContainsKey(className.ToLower());
+            return _ClassTypes.ContainsKey(className);
         }
 
         [Obsolete("Use HasClassType")]
